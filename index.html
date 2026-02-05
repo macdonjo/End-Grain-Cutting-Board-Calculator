@@ -351,11 +351,6 @@
             <h2>Raw Material Dimensions</h2>
             <div class="input-grid">
                 <div class="input-group">
-                    <label for="boardLength">Board Length</label>
-                    <input type="number" id="boardLength" value="36" step="1" min="6">
-                    <small>Length of your raw lumber (inches)</small>
-                </div>
-                <div class="input-group">
                     <label for="boardWidth">Board Width</label>
                     <input type="number" id="boardWidth" value="6" step="0.25" min="1">
                     <small>Width of your raw lumber (inches)</small>
@@ -425,7 +420,6 @@
             const targetLength = parseFloat(document.getElementById('targetLength').value);
             const targetWidth = parseFloat(document.getElementById('targetWidth').value);
             const targetThickness = parseFloat(document.getElementById('targetThickness').value);
-            const boardLength = parseFloat(document.getElementById('boardLength').value);
             const boardWidth = parseFloat(document.getElementById('boardWidth').value);
             const boardThickness = parseFloat(document.getElementById('boardThickness').value);
             const kerf = parseFloat(document.getElementById('kerf').value);
@@ -435,49 +429,24 @@
             let results = {};
 
             if (selectedPattern === 'basic') {
-                results = calculateBasic(targetLength, targetWidth, targetThickness, boardLength, boardWidth, boardThickness, kerf, wasteBuffer);
+                results = calculateBasic(targetLength, targetWidth, targetThickness, boardWidth, boardThickness, kerf, wasteBuffer);
             } else if (selectedPattern === 'brick') {
-                results = calculateBrick(targetLength, targetWidth, targetThickness, boardLength, boardWidth, boardThickness, kerf, wasteBuffer);
+                results = calculateBrick(targetLength, targetWidth, targetThickness, boardWidth, boardThickness, kerf, wasteBuffer);
             } else {
-                results = calculateBlock(targetLength, targetWidth, targetThickness, boardLength, boardWidth, boardThickness, kerf, wasteBuffer, blockSize);
+                results = calculateBlock(targetLength, targetWidth, targetThickness, boardWidth, boardThickness, kerf, wasteBuffer, blockSize);
             }
 
             displayResults(results);
         }
 
-        function calculateBasic(targetL, targetW, targetT, boardL, boardW, boardT, kerf, buffer) {
+        function calculateBasic(targetL, targetW, targetT, boardW, boardT, kerf, buffer) {
             // Strip width = target thickness (after flip, strip width becomes board thickness)
             const stripWidth = targetT;
 
             // How many strips can we get from one board's width?
             const stripsPerBoard = Math.floor(boardW / (stripWidth + kerf));
 
-            // After flip: board thickness becomes segment length
-            // We need enough segments side-by-side to reach target length
-            const segmentLength = boardT; // This is fixed by the lumber
-            const segmentsNeeded = Math.ceil(targetL / segmentLength);
-
-            // Total strips needed to reach target width
-            // Each strip contributes its LENGTH (which was board length) to the width
-            // Wait - after flip, the strip's length becomes part of the board width
-            // We need strips until their combined thickness (now horizontal) = target width
-            const totalStripsNeeded = Math.ceil(targetW / segmentLength);
-
-            // Actually, let me reconsider:
-            // - We rip strips that are: stripWidth (=targetT) x boardLength x boardThickness
-            // - We flip 90°: now the boardThickness face is up (end grain)
-            // - The strip is now: boardLength (length) x boardThickness (width) x stripWidth (height/thickness)
-            // - We glue strips side by side along their length
-            // - Final board: boardLength (L) x (boardThickness × numStrips) (W) x stripWidth (T)
-
-            // So:
-            // - Final Length = boardLength (minus trimming)
-            // - Final Width = boardThickness × number of strips
-            // - Final Thickness = stripWidth = targetThickness
-
-            // To get targetLength: need boardLength >= targetLength + buffer
-            const minBoardLength = targetL + buffer;
-
+            // After flip: board thickness becomes segment width in final board
             // To get targetWidth: need (boardThickness × numStrips) >= targetWidth
             const stripsForWidth = Math.ceil(targetW / boardT);
 
@@ -487,14 +456,13 @@
             // How many boards needed to get that many strips?
             const boardsNeeded = Math.ceil(totalStrips / stripsPerBoard);
 
-            // Actual dimensions
-            const actualLength = boardL - buffer; // After trimming
+            // Minimum board length needed = target length + waste buffer
+            const minBoardLength = targetL + buffer;
+
+            // Actual dimensions after glue-up
+            const actualLength = targetL; // Will trim to target
             const actualWidth = totalStrips * boardT;
             const actualThickness = targetT;
-
-            // Material calculations
-            const totalBoardFeet = (boardsNeeded * boardL * boardW * boardT) / 144;
-            const kerfLoss = totalStrips * kerf * boardL;
 
             return {
                 pattern: 'Basic End-Grain',
@@ -502,16 +470,14 @@
                 stripsPerBoard,
                 totalStrips,
                 minBoardLength,
-                actualLength: Math.min(actualLength, targetL),
+                actualLength,
                 actualWidth,
                 actualThickness,
-                totalBoardFeet,
-                kerfLoss,
                 glueUps: 1,
                 segmentLength: boardT,
                 stripWidth: targetT,
                 instructions: [
-                    `<strong>Rip Strips:</strong> From your ${formatFraction(boardL)}" × ${formatFraction(boardW)}" × ${formatFraction(boardT)}" boards, rip <strong>${totalStrips} strips</strong> at <strong>${formatFraction(stripWidth)}"</strong> wide.`,
+                    `<strong>Rip Strips:</strong> From your ${formatFraction(boardW)}" × ${formatFraction(boardT)}" boards (at least ${formatFraction(minBoardLength)}" long), rip <strong>${totalStrips} strips</strong> at <strong>${formatFraction(stripWidth)}"</strong> wide.`,
                     `<strong>Flip 90°:</strong> Rotate each strip so the end grain faces up.`,
                     `<strong>Glue-Up:</strong> Arrange all ${totalStrips} strips side by side and glue together.`,
                     `<strong>Flatten:</strong> Once dry, plane/sand both faces flat.`,
@@ -525,8 +491,8 @@
             };
         }
 
-        function calculateBrick(targetL, targetW, targetT, boardL, boardW, boardT, kerf, buffer) {
-            const base = calculateBasic(targetL, targetW, targetT, boardL, boardW, boardT, kerf, buffer);
+        function calculateBrick(targetL, targetW, targetT, boardW, boardT, kerf, buffer) {
+            const base = calculateBasic(targetL, targetW, targetT, boardW, boardT, kerf, buffer);
 
             // Brick pattern adds offset waste - need extra length for staggering
             const staggerAmount = boardT / 2; // Typically offset by half a segment
@@ -565,7 +531,7 @@
             };
         }
 
-        function calculateBlock(targetL, targetW, targetT, boardL, boardW, boardT, kerf, buffer) {
+        function calculateBlock(targetL, targetW, targetT, boardW, boardT, kerf, buffer, blockSize) {
             // Block pattern: creates a grid of squares
             // Process: Rip → Flip → Glue #1 → Cross-cut → Glue #2
 
@@ -576,7 +542,7 @@
             // Block size determines the cross-cut width
 
             // Blocks in length direction
-            const blocksInLength = Math.ceil(targetL / blockSize);
+            const blocksInLength = Math.ceil(targetL / boardT);
             // Blocks in width direction
             const blocksInWidth = Math.ceil(targetW / blockSize);
 
@@ -601,11 +567,6 @@
             // Actual dimensions
             const actualLength = blocksInLength * boardT;
             const actualWidth = blocksInWidth * blockSize;
-
-            // Double kerf loss (cutting twice)
-            const kerfLossRip = stripsForPanel * kerf * boardL;
-            const kerfLossCross = crossCutStrips * kerf * actualLength;
-            const totalKerfLoss = kerfLossRip + kerfLossCross;
 
             return {
                 pattern: 'True Block Grid',
@@ -697,11 +658,6 @@
             // Warnings
             const warningDiv = document.getElementById('warning');
             let warnings = [];
-
-            const boardLength = parseFloat(document.getElementById('boardLength').value);
-            if (boardLength < r.minBoardLength) {
-                warnings.push(`Your boards (${formatFraction(boardLength)}") are shorter than the minimum needed (${formatFraction(r.minBoardLength)}"). Get longer lumber.`);
-            }
 
             const targetL = parseFloat(document.getElementById('targetLength').value);
             const targetW = parseFloat(document.getElementById('targetWidth').value);
