@@ -308,8 +308,8 @@
                 </div>
                 <div class="pattern-option" data-pattern="brick" onclick="selectPattern('brick')">
                     <div class="pattern-icon">⌐¬⌐</div>
-                    <div class="pattern-name">Brick/Offset</div>
-                    <div class="pattern-desc">Staggered strips, 1 glue-up + trim</div>
+                    <div class="pattern-name">Offset Pattern</div>
+                    <div class="pattern-desc">Staggered sections, 2 glue-ups</div>
                 </div>
                 <div class="pattern-option" data-pattern="block" onclick="selectPattern('block')">
                     <div class="pattern-icon">▦</div>
@@ -494,39 +494,43 @@
         function calculateBrick(targetL, targetW, targetT, boardW, boardT, kerf, buffer) {
             const base = calculateBasic(targetL, targetW, targetT, boardW, boardT, kerf, buffer);
 
-            // Brick pattern adds offset waste - need extra length for staggering
+            // Offset pattern: glue panel, cross-cut into sections, stagger, glue again
             const staggerAmount = boardT / 2; // Typically offset by half a segment
-            const extraWaste = staggerAmount + 0.5; // Extra trimming needed
 
-            // Need longer boards or more material
-            const minBoardLength = targetL + buffer + extraWaste;
+            // Panel needs extra width to account for stagger + trimming
+            const extraWidth = staggerAmount * 2; // Extra on each end after stagger
 
-            // May need extra strips for the offset edges
-            const extraStrips = 1;
-            const totalStrips = base.totalStrips + extraStrips;
-            const boardsNeeded = Math.ceil(totalStrips / base.stripsPerBoard);
+            // Cross-cut section width (how wide each section is before staggering)
+            const sectionWidth = targetT; // Same as strip width / final thickness
+
+            // Number of sections to cross-cut
+            const numSections = Math.ceil((targetW + extraWidth) / sectionWidth);
+
+            // Min board length needs to accommodate the panel width (which becomes length after cross-cut)
+            const minBoardLength = (numSections * sectionWidth) + (numSections * kerf) + buffer;
 
             return {
                 ...base,
-                pattern: 'Brick/Offset',
-                boardsNeeded,
-                totalStrips,
+                pattern: 'Offset Pattern',
                 minBoardLength,
                 staggerAmount,
-                extraWaste,
+                numSections,
+                sectionWidth,
+                glueUps: 2,
                 instructions: [
-                    `<strong>Rip Strips:</strong> From your boards, rip <strong>${totalStrips} strips</strong> at <strong>${formatFraction(base.stripWidth)}"</strong> wide.`,
+                    `<strong>Rip Strips:</strong> From your ${formatFraction(boardW)}" × ${formatFraction(boardT)}" boards (at least ${formatFraction(minBoardLength)}" long), rip <strong>${base.totalStrips} strips</strong> at <strong>${formatFraction(base.stripWidth)}"</strong> wide.`,
                     `<strong>Flip 90°:</strong> Rotate each strip so the end grain faces up.`,
-                    `<strong>Stagger:</strong> Offset every other strip by <strong>${formatFraction(staggerAmount)}"</strong> to create the brick pattern.`,
-                    `<strong>Glue-Up:</strong> Carefully glue all strips together, maintaining the offset.`,
-                    `<strong>Flatten:</strong> Once dry, plane/sand both faces flat.`,
-                    `<strong>Trim Edges:</strong> Cut off the jagged ends to square up the board. You'll lose ~${formatFraction(staggerAmount)}" on each end.`,
-                    `<strong>Finish:</strong> Sand through grits and apply food-safe finish.`
+                    `<strong>Glue-Up #1:</strong> Glue all ${base.totalStrips} strips side by side to create an end-grain panel.`,
+                    `<strong>Flatten:</strong> Plane/sand the panel flat on both faces.`,
+                    `<strong>Cross-Cut:</strong> Cut the panel into <strong>${numSections} sections</strong> at <strong>${formatFraction(sectionWidth)}"</strong> wide.`,
+                    `<strong>Stagger:</strong> Offset every other section by <strong>${formatFraction(staggerAmount)}"</strong>.`,
+                    `<strong>Glue-Up #2:</strong> Glue the staggered sections together.`,
+                    `<strong>Trim & Finish:</strong> Cut to final dimensions and apply food-safe finish.`
                 ],
                 tips: [
-                    'Mark your offset lines on the workbench before gluing.',
+                    'Mark your offset lines on the workbench before glue-up #2.',
                     'Use a spacer block to keep offsets consistent.',
-                    'Clamp a straight edge along one side to align the strips.'
+                    'Clamp a straight edge along one side to align the sections.'
                 ]
             };
         }
@@ -757,50 +761,67 @@
                     </text>
                 </svg>`;
             } else if (selectedPattern === 'brick') {
+                // Offset pattern - similar to block but with stagger step
                 svg = `
-                <svg width="100%" height="300" viewBox="0 0 750 300" preserveAspectRatio="xMidYMid meet">
+                <svg width="100%" height="320" viewBox="0 0 800 320" preserveAspectRatio="xMidYMid meet">
                     <defs>
                         <marker id="arr" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
                             <polygon points="0 0, 10 3.5, 0 7" fill="#8b5a2b"/>
                         </marker>
+                        <marker id="arrd" markerWidth="7" markerHeight="10" refX="3.5" refY="9" orient="auto">
+                            <polygon points="0 0, 3.5 10, 7 0" fill="#8b5a2b"/>
+                        </marker>
                     </defs>
 
-                    <!-- Step 1: Raw -->
-                    <text x="60" y="20" text-anchor="middle" font-size="10" font-weight="bold" fill="#4a3728">1. Raw</text>
-                    ${drawRawBoards(numBoards, 15, 35, 80, 60)}
+                    <!-- Row 1 -->
+                    <text x="55" y="20" text-anchor="middle" font-size="10" font-weight="bold" fill="#4a3728">1. Raw</text>
+                    ${drawRawBoards(numBoards, 15, 32, 70, 50)}
 
-                    <path d="M 105 65 L 125 65" stroke="#8b5a2b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
-                    <text x="115" y="55" text-anchor="middle" font-size="8" fill="#666">Rip</text>
+                    <path d="M 95 57 L 115 57" stroke="#8b5a2b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+                    <text x="105" y="47" text-anchor="middle" font-size="8" fill="#666">Rip</text>
 
-                    <!-- Step 2: Strips -->
-                    <text x="175" y="20" text-anchor="middle" font-size="10" font-weight="bold" fill="#4a3728">2. Strips</text>
-                    ${drawStrips(numStrips, 135, 35, 70, 60)}
+                    <text x="165" y="20" text-anchor="middle" font-size="10" font-weight="bold" fill="#4a3728">2. Strips</text>
+                    ${drawStrips(numStrips, 125, 32, 70, 50)}
 
-                    <path d="M 215 65 L 235 65" stroke="#8b5a2b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
-                    <text x="225" y="55" text-anchor="middle" font-size="8" fill="#666">Flip</text>
+                    <path d="M 205 57 L 225 57" stroke="#8b5a2b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+                    <text x="215" y="47" text-anchor="middle" font-size="8" fill="#666">Flip</text>
 
-                    <!-- Step 3: Flipped -->
-                    <text x="295" y="20" text-anchor="middle" font-size="10" font-weight="bold" fill="#4a3728">3. Flipped</text>
-                    ${drawFlippedStrips(numStrips, 245, 35, 90, 60)}
+                    <text x="280" y="20" text-anchor="middle" font-size="10" font-weight="bold" fill="#4a3728">3. Flipped</text>
+                    ${drawFlippedStrips(numStrips, 235, 32, 80, 50)}
 
-                    <path d="M 345 65 L 365 65" stroke="#8b5a2b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
-                    <text x="355" y="55" text-anchor="middle" font-size="8" fill="#666">Stagger</text>
+                    <path d="M 325 57 L 345 57" stroke="#8b5a2b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+                    <text x="335" y="47" text-anchor="middle" font-size="8" fill="#666">Glue #1</text>
 
-                    <!-- Step 4: Staggered -->
-                    <text x="430" y="20" text-anchor="middle" font-size="10" font-weight="bold" fill="#4a3728">4. Staggered</text>
-                    ${drawBrickPattern(numStrips, 375, 35, 100, 60)}
+                    <text x="410" y="20" text-anchor="middle" font-size="10" font-weight="bold" fill="#4a3728">4. Panel</text>
+                    ${drawEndGrain(numStrips, 1, 355, 32, 100, 50)}
 
-                    <path d="M 485 65 L 505 65" stroke="#8b5a2b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
-                    <text x="495" y="55" text-anchor="middle" font-size="8" fill="#666">Glue</text>
+                    <!-- Arrow down -->
+                    <path d="M 405 95 L 405 115" stroke="#8b5a2b" stroke-width="2" fill="none" marker-end="url(#arrd)"/>
+                    <text x="425" y="108" text-anchor="start" font-size="8" fill="#666">Cross-cut</text>
 
-                    <!-- Step 5: Done -->
-                    <text x="580" y="20" text-anchor="middle" font-size="10" font-weight="bold" fill="#4a3728">5. Trimmed</text>
-                    ${drawBrickFinal(numStrips, 520, 35, 110, 60)}
+                    <!-- Row 2 -->
+                    <text x="410" y="135" text-anchor="middle" font-size="10" font-weight="bold" fill="#4a3728">5. Sections</text>
+                    ${drawCrossStrips(r.numSections || 6, numStrips, 355, 147, 100, 55)}
+
+                    <path d="M 345 175 L 325 175" stroke="#8b5a2b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+                    <text x="335" y="165" text-anchor="middle" font-size="8" fill="#666">Stagger</text>
+
+                    <text x="250" y="135" text-anchor="middle" font-size="10" font-weight="bold" fill="#4a3728">6. Offset</text>
+                    ${drawBrickPattern(r.numSections || 6, 180, 147, 130, 55)}
+
+                    <path d="M 170 175 L 150 175" stroke="#8b5a2b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+                    <text x="160" y="165" text-anchor="middle" font-size="8" fill="#666">Glue #2</text>
+
+                    <text x="80" y="135" text-anchor="middle" font-size="10" font-weight="bold" fill="#4a3728">7. Done!</text>
+                    ${drawEndGrain(numStrips, 1, 20, 147, 110, 55)}
 
                     <!-- Legend -->
-                    <rect x="50" y="130" width="650" height="40" fill="#faf7f2" stroke="#c9a87c" stroke-width="1" rx="5"/>
-                    <text x="375" y="155" text-anchor="middle" font-size="11" fill="#4a3728">
-                        Stagger offset: ${formatFraction(r.staggerAmount)}" — Extra waste for trimming: ~${formatFraction(r.extraWaste)}"
+                    <rect x="50" y="230" width="700" height="50" fill="#faf7f2" stroke="#c9a87c" stroke-width="1" rx="5"/>
+                    <text x="400" y="252" text-anchor="middle" font-size="11" fill="#4a3728">
+                        Stagger offset: ${formatFraction(r.staggerAmount)}" — 2 glue-ups required
+                    </text>
+                    <text x="400" y="270" text-anchor="middle" font-size="11" fill="#4a3728">
+                        Cross-cut into ${r.numSections || 6} sections at ${formatFraction(r.sectionWidth || boardT)}" wide
                     </text>
                 </svg>`;
             } else {
