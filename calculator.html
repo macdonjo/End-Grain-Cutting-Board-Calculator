@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>End Grain Cutting Board Calculator</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #2c1810 0%, #4a3728 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #f5e6d3;
+            margin-bottom: 10px;
+            font-size: 2rem;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #c9a87c;
+            margin-bottom: 30px;
+            font-size: 0.95rem;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        .card h2 {
+            color: #4a3728;
+            border-bottom: 2px solid #c9a87c;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+        }
+
+        .input-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .input-group label {
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: #4a3728;
+            font-size: 0.9rem;
+        }
+
+        .input-group small {
+            color: #888;
+            font-size: 0.75rem;
+            margin-top: 4px;
+        }
+
+        .input-group input, .input-group select {
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        .input-group input:focus, .input-group select:focus {
+            outline: none;
+            border-color: #c9a87c;
+        }
+
+        .pattern-select {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .pattern-option {
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            padding: 15px 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .pattern-option:hover {
+            border-color: #c9a87c;
+        }
+
+        .pattern-option.selected {
+            border-color: #8b5a2b;
+            background: #faf7f2;
+        }
+
+        .pattern-option .pattern-name {
+            font-weight: 600;
+            color: #4a3728;
+            margin-bottom: 5px;
+        }
+
+        .pattern-option .pattern-desc {
+            font-size: 0.75rem;
+            color: #888;
+        }
+
+        .pattern-option .pattern-icon {
+            font-size: 1.5rem;
+            margin-bottom: 8px;
+        }
+
+        .block-size-input {
+            display: none;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+        }
+
+        .block-size-input.show {
+            display: block;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #8b5a2b 0%, #4a3728 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            display: block;
+            margin: 20px auto;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(139, 90, 43, 0.4);
+        }
+
+        .results {
+            display: none;
+        }
+
+        .results.show {
+            display: block;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .result-item:last-child {
+            border-bottom: none;
+        }
+
+        .result-label {
+            color: #666;
+        }
+
+        .result-value {
+            font-weight: 700;
+            color: #4a3728;
+            font-size: 1.1rem;
+        }
+
+        .cut-list {
+            background: #faf7f2;
+            border-left: 4px solid #c9a87c;
+            padding: 20px;
+            margin-top: 15px;
+        }
+
+        .cut-list h3 {
+            color: #4a3728;
+            margin-bottom: 15px;
+        }
+
+        .cut-list ol {
+            margin-left: 20px;
+        }
+
+        .cut-list li {
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+
+        .cut-list strong {
+            color: #8b5a2b;
+        }
+
+        .warning {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .warning.show {
+            display: block;
+        }
+
+        .tip {
+            background: #e8f4f8;
+            border: 1px solid #17a2b8;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        .tip strong {
+            color: #17a2b8;
+        }
+
+        .diagram {
+            text-align: center;
+            margin-top: 20px;
+            padding: 20px;
+            background: #faf7f2;
+            border-radius: 8px;
+            overflow-x: auto;
+        }
+
+        .diagram svg {
+            max-width: 100%;
+            height: auto;
+        }
+
+        .info-toggle {
+            background: none;
+            border: none;
+            color: #8b5a2b;
+            cursor: pointer;
+            font-size: 0.85rem;
+            text-decoration: underline;
+            margin-top: 10px;
+        }
+
+        .info-box {
+            background: #e8f4f8;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 10px;
+            display: none;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        .info-box.show {
+            display: block;
+        }
+
+        @media (max-width: 600px) {
+            .input-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .pattern-select {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>End Grain Cutting Board Calculator</h1>
+        <p class="subtitle">Calculate material requirements for your end-grain cutting board project</p>
+
+        <div class="card">
+            <h2>Pattern Style</h2>
+            <div class="pattern-select">
+                <div class="pattern-option selected" data-pattern="basic" onclick="selectPattern('basic')">
+                    <div class="pattern-icon">|||</div>
+                    <div class="pattern-name">Basic End-Grain</div>
+                    <div class="pattern-desc">Strips aligned, 1 glue-up</div>
+                </div>
+                <div class="pattern-option" data-pattern="brick" onclick="selectPattern('brick')">
+                    <div class="pattern-icon">⌐¬⌐</div>
+                    <div class="pattern-name">Brick/Offset</div>
+                    <div class="pattern-desc">Staggered strips, 1 glue-up + trim</div>
+                </div>
+                <div class="pattern-option" data-pattern="block" onclick="selectPattern('block')">
+                    <div class="pattern-icon">▦</div>
+                    <div class="pattern-name">True Block</div>
+                    <div class="pattern-desc">Grid of squares, 2 glue-ups</div>
+                </div>
+            </div>
+            <div class="block-size-input" id="blockSizeInput">
+                <div class="input-group">
+                    <label for="blockSize">Block Size</label>
+                    <input type="number" id="blockSize" value="1.5" step="0.125" min="0.5">
+                    <small>Size of each square block (inches)</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Target Board Dimensions</h2>
+            <div class="input-grid">
+                <div class="input-group">
+                    <label for="targetLength">Target Length</label>
+                    <input type="number" id="targetLength" value="14" step="0.25" min="1">
+                    <small>Final cutting board length (inches)</small>
+                </div>
+                <div class="input-group">
+                    <label for="targetWidth">Target Width</label>
+                    <input type="number" id="targetWidth" value="10" step="0.25" min="1">
+                    <small>Final cutting board width (inches)</small>
+                </div>
+                <div class="input-group">
+                    <label for="targetThickness">Target Thickness</label>
+                    <input type="number" id="targetThickness" value="1.5" step="0.125" min="0.5">
+                    <small>Final board thickness (inches)</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Raw Material Dimensions</h2>
+            <div class="input-grid">
+                <div class="input-group">
+                    <label for="boardLength">Board Length</label>
+                    <input type="number" id="boardLength" value="36" step="1" min="6">
+                    <small>Length of your raw lumber (inches)</small>
+                </div>
+                <div class="input-group">
+                    <label for="boardWidth">Board Width</label>
+                    <input type="number" id="boardWidth" value="6" step="0.25" min="1">
+                    <small>Width of your raw lumber (inches)</small>
+                </div>
+                <div class="input-group">
+                    <label for="boardThickness">Board Thickness</label>
+                    <input type="number" id="boardThickness" value="2" step="0.125" min="0.5">
+                    <small>Thickness of raw lumber (inches)</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Saw Settings</h2>
+            <div class="input-grid">
+                <div class="input-group">
+                    <label for="kerf">Blade Kerf</label>
+                    <input type="number" id="kerf" value="0.125" step="0.0625" min="0.0625">
+                    <small>Saw blade width (typically 1/8" = 0.125")</small>
+                </div>
+                <div class="input-group">
+                    <label for="wasteBuffer">Waste Buffer</label>
+                    <input type="number" id="wasteBuffer" value="1" step="0.5" min="0">
+                    <small>Extra for squaring ends (inches)</small>
+                </div>
+            </div>
+        </div>
+
+        <button class="btn" onclick="calculate()">Calculate Requirements</button>
+
+        <div class="results card" id="results">
+            <h2>Production Plan</h2>
+
+            <div id="resultsList"></div>
+
+            <div class="warning" id="warning"></div>
+
+            <div class="cut-list" id="cutList"></div>
+
+            <div class="tip" id="tipBox"></div>
+
+            <button class="info-toggle" onclick="toggleInfo()">How does the math work?</button>
+            <div class="info-box" id="infoBox"></div>
+
+            <div class="diagram" id="diagram"></div>
+        </div>
+    </div>
+
+    <script>
+        let selectedPattern = 'basic';
+
+        function selectPattern(pattern) {
+            selectedPattern = pattern;
+            document.querySelectorAll('.pattern-option').forEach(el => {
+                el.classList.remove('selected');
+            });
+            document.querySelector(`[data-pattern="${pattern}"]`).classList.add('selected');
+
+            // Show/hide block size input
+            document.getElementById('blockSizeInput').classList.toggle('show', pattern === 'block');
+
+            calculate();
+        }
+
+        function calculate() {
+            // Get inputs
+            const targetLength = parseFloat(document.getElementById('targetLength').value);
+            const targetWidth = parseFloat(document.getElementById('targetWidth').value);
+            const targetThickness = parseFloat(document.getElementById('targetThickness').value);
+            const boardLength = parseFloat(document.getElementById('boardLength').value);
+            const boardWidth = parseFloat(document.getElementById('boardWidth').value);
+            const boardThickness = parseFloat(document.getElementById('boardThickness').value);
+            const kerf = parseFloat(document.getElementById('kerf').value);
+            const wasteBuffer = parseFloat(document.getElementById('wasteBuffer').value);
+            const blockSize = parseFloat(document.getElementById('blockSize').value);
+
+            let results = {};
+
+            if (selectedPattern === 'basic') {
+                results = calculateBasic(targetLength, targetWidth, targetThickness, boardLength, boardWidth, boardThickness, kerf, wasteBuffer);
+            } else if (selectedPattern === 'brick') {
+                results = calculateBrick(targetLength, targetWidth, targetThickness, boardLength, boardWidth, boardThickness, kerf, wasteBuffer);
+            } else {
+                results = calculateBlock(targetLength, targetWidth, targetThickness, boardLength, boardWidth, boardThickness, kerf, wasteBuffer, blockSize);
+            }
+
+            displayResults(results);
+        }
+
+        function calculateBasic(targetL, targetW, targetT, boardL, boardW, boardT, kerf, buffer) {
+            // Strip width = target thickness (after flip, strip width becomes board thickness)
+            const stripWidth = targetT;
+
+            // How many strips can we get from one board's width?
+            const stripsPerBoard = Math.floor(boardW / (stripWidth + kerf));
+
+            // After flip: board thickness becomes segment length
+            // We need enough segments side-by-side to reach target length
+            const segmentLength = boardT; // This is fixed by the lumber
+            const segmentsNeeded = Math.ceil(targetL / segmentLength);
+
+            // Total strips needed to reach target width
+            // Each strip contributes its LENGTH (which was board length) to the width
+            // Wait - after flip, the strip's length becomes part of the board width
+            // We need strips until their combined thickness (now horizontal) = target width
+            const totalStripsNeeded = Math.ceil(targetW / segmentLength);
+
+            // Actually, let me reconsider:
+            // - We rip strips that are: stripWidth (=targetT) x boardLength x boardThickness
+            // - We flip 90°: now the boardThickness face is up (end grain)
+            // - The strip is now: boardLength (length) x boardThickness (width) x stripWidth (height/thickness)
+            // - We glue strips side by side along their length
+            // - Final board: boardLength (L) x (boardThickness × numStrips) (W) x stripWidth (T)
+
+            // So:
+            // - Final Length = boardLength (minus trimming)
+            // - Final Width = boardThickness × number of strips
+            // - Final Thickness = stripWidth = targetThickness
+
+            // To get targetLength: need boardLength >= targetLength + buffer
+            const minBoardLength = targetL + buffer;
+
+            // To get targetWidth: need (boardThickness × numStrips) >= targetWidth
+            const stripsForWidth = Math.ceil(targetW / boardT);
+
+            // Total strips needed
+            const totalStrips = stripsForWidth;
+
+            // How many boards needed to get that many strips?
+            const boardsNeeded = Math.ceil(totalStrips / stripsPerBoard);
+
+            // Actual dimensions
+            const actualLength = boardL - buffer; // After trimming
+            const actualWidth = totalStrips * boardT;
+            const actualThickness = targetT;
+
+            // Material calculations
+            const totalBoardFeet = (boardsNeeded * boardL * boardW * boardT) / 144;
+            const kerfLoss = totalStrips * kerf * boardL;
+
+            return {
+                pattern: 'Basic End-Grain',
+                boardsNeeded,
+                stripsPerBoard,
+                totalStrips,
+                minBoardLength,
+                actualLength: Math.min(actualLength, targetL),
+                actualWidth,
+                actualThickness,
+                totalBoardFeet,
+                kerfLoss,
+                glueUps: 1,
+                segmentLength: boardT,
+                stripWidth: targetT,
+                instructions: [
+                    `<strong>Rip Strips:</strong> From your ${formatFraction(boardL)}" × ${formatFraction(boardW)}" × ${formatFraction(boardT)}" boards, rip <strong>${totalStrips} strips</strong> at <strong>${formatFraction(stripWidth)}"</strong> wide.`,
+                    `<strong>Flip 90°:</strong> Rotate each strip so the end grain faces up.`,
+                    `<strong>Glue-Up:</strong> Arrange all ${totalStrips} strips side by side and glue together.`,
+                    `<strong>Flatten:</strong> Once dry, plane/sand both faces flat.`,
+                    `<strong>Trim:</strong> Cut to final dimensions: ${formatFraction(targetL)}" × ${formatFraction(targetW)}".`,
+                    `<strong>Finish:</strong> Sand through grits and apply food-safe finish.`
+                ],
+                tips: [
+                    'Use cauls (straight boards) across the glue-up to keep strips aligned.',
+                    'Alternate growth ring direction to minimize warping.'
+                ]
+            };
+        }
+
+        function calculateBrick(targetL, targetW, targetT, boardL, boardW, boardT, kerf, buffer) {
+            const base = calculateBasic(targetL, targetW, targetT, boardL, boardW, boardT, kerf, buffer);
+
+            // Brick pattern adds offset waste - need extra length for staggering
+            const staggerAmount = boardT / 2; // Typically offset by half a segment
+            const extraWaste = staggerAmount + 0.5; // Extra trimming needed
+
+            // Need longer boards or more material
+            const minBoardLength = targetL + buffer + extraWaste;
+
+            // May need extra strips for the offset edges
+            const extraStrips = 1;
+            const totalStrips = base.totalStrips + extraStrips;
+            const boardsNeeded = Math.ceil(totalStrips / base.stripsPerBoard);
+
+            return {
+                ...base,
+                pattern: 'Brick/Offset',
+                boardsNeeded,
+                totalStrips,
+                minBoardLength,
+                staggerAmount,
+                extraWaste,
+                instructions: [
+                    `<strong>Rip Strips:</strong> From your boards, rip <strong>${totalStrips} strips</strong> at <strong>${formatFraction(base.stripWidth)}"</strong> wide.`,
+                    `<strong>Flip 90°:</strong> Rotate each strip so the end grain faces up.`,
+                    `<strong>Stagger:</strong> Offset every other strip by <strong>${formatFraction(staggerAmount)}"</strong> to create the brick pattern.`,
+                    `<strong>Glue-Up:</strong> Carefully glue all strips together, maintaining the offset.`,
+                    `<strong>Flatten:</strong> Once dry, plane/sand both faces flat.`,
+                    `<strong>Trim Edges:</strong> Cut off the jagged ends to square up the board. You'll lose ~${formatFraction(staggerAmount)}" on each end.`,
+                    `<strong>Finish:</strong> Sand through grits and apply food-safe finish.`
+                ],
+                tips: [
+                    'Mark your offset lines on the workbench before gluing.',
+                    'Use a spacer block to keep offsets consistent.',
+                    'Clamp a straight edge along one side to align the strips.'
+                ]
+            };
+        }
+
+        function calculateBlock(targetL, targetW, targetT, boardL, boardW, boardT, kerf, buffer) {
+            // Block pattern: creates a grid of squares
+            // Process: Rip → Flip → Glue #1 → Cross-cut → Glue #2
+
+            const stripWidth = targetT; // First rip width = final thickness
+
+            // First glue-up creates a panel
+            // Then we cross-cut that panel into strips
+            // Block size determines the cross-cut width
+
+            // Blocks in length direction
+            const blocksInLength = Math.ceil(targetL / blockSize);
+            // Blocks in width direction
+            const blocksInWidth = Math.ceil(targetW / blockSize);
+
+            // First: strips needed for the initial panel
+            // Each strip contributes boardT to the panel width
+            // Panel needs to be at least targetL wide (before cross-cut)
+            const stripsForPanel = Math.ceil(targetL / boardT);
+
+            // Panel length needs to accommodate the cross-cuts
+            // Each block is blockSize wide, plus kerf for each cut
+            const panelLengthNeeded = (blocksInWidth * blockSize) + (blocksInWidth * kerf) + buffer;
+
+            // Strip width for ripping
+            const stripsPerBoard = Math.floor(boardW / (stripWidth + kerf));
+
+            // How many boards to get enough strips?
+            const boardsNeeded = Math.ceil(stripsForPanel / stripsPerBoard);
+
+            // Cross-cut strips needed
+            const crossCutStrips = blocksInWidth;
+
+            // Actual dimensions
+            const actualLength = blocksInLength * boardT;
+            const actualWidth = blocksInWidth * blockSize;
+
+            // Double kerf loss (cutting twice)
+            const kerfLossRip = stripsForPanel * kerf * boardL;
+            const kerfLossCross = crossCutStrips * kerf * actualLength;
+            const totalKerfLoss = kerfLossRip + kerfLossCross;
+
+            return {
+                pattern: 'True Block Grid',
+                boardsNeeded,
+                stripsPerBoard,
+                totalStrips: stripsForPanel,
+                crossCutStrips,
+                blocksInLength,
+                blocksInWidth,
+                totalBlocks: blocksInLength * blocksInWidth,
+                blockSize,
+                minBoardLength: panelLengthNeeded,
+                actualLength,
+                actualWidth,
+                actualThickness: targetT,
+                kerfLoss: totalKerfLoss,
+                glueUps: 2,
+                segmentLength: boardT,
+                stripWidth: targetT,
+                instructions: [
+                    `<strong>Rip Strips:</strong> Rip <strong>${stripsForPanel} strips</strong> at <strong>${formatFraction(stripWidth)}"</strong> wide, at least <strong>${formatFraction(panelLengthNeeded)}"</strong> long.`,
+                    `<strong>Flip 90°:</strong> Rotate each strip so the end grain faces up.`,
+                    `<strong>Glue-Up #1:</strong> Glue all ${stripsForPanel} strips side by side to create an end-grain panel.`,
+                    `<strong>Flatten:</strong> Plane/sand the panel flat on both faces.`,
+                    `<strong>Cross-Cut:</strong> Cut the panel into <strong>${crossCutStrips} strips</strong> at <strong>${formatFraction(blockSize)}"</strong> wide (perpendicular to first cuts).`,
+                    `<strong>Glue-Up #2:</strong> Arrange the cross-cut strips and glue together.`,
+                    `<strong>Final Flatten:</strong> Plane/sand both faces flat again.`,
+                    `<strong>Trim & Finish:</strong> Cut to final size and apply food-safe finish.`
+                ],
+                tips: [
+                    'The blocks will want to slide during glue-up #2 - use alignment pins or a jig.',
+                    'Consider alternating wood species for a checkerboard effect.',
+                    'Take light passes when flattening - end grain can tear out.',
+                    'You lose wood to the blade twice, so account for extra kerf waste.'
+                ]
+            };
+        }
+
+        function displayResults(r) {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.classList.add('show');
+
+            // Results summary
+            let resultsHTML = `
+                <div class="result-item">
+                    <span class="result-label">Pattern</span>
+                    <span class="result-value">${r.pattern}</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Boards Needed</span>
+                    <span class="result-value">${r.boardsNeeded} board${r.boardsNeeded > 1 ? 's' : ''}</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Total Strips to Rip</span>
+                    <span class="result-value">${r.totalStrips} strips at ${formatFraction(r.stripWidth)}" wide</span>
+                </div>
+            `;
+
+            if (r.crossCutStrips) {
+                resultsHTML += `
+                <div class="result-item">
+                    <span class="result-label">Cross-Cut Strips</span>
+                    <span class="result-value">${r.crossCutStrips} strips at ${formatFraction(r.blockSize)}" wide</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Total Blocks</span>
+                    <span class="result-value">${r.totalBlocks} blocks (${r.blocksInLength} × ${r.blocksInWidth})</span>
+                </div>
+                `;
+            }
+
+            resultsHTML += `
+                <div class="result-item">
+                    <span class="result-label">Glue-Ups Required</span>
+                    <span class="result-value">${r.glueUps}</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Min Board Length Needed</span>
+                    <span class="result-value">${formatFraction(r.minBoardLength)}"</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Final Dimensions (approx)</span>
+                    <span class="result-value">${formatFraction(r.actualLength)}" L × ${formatFraction(r.actualWidth)}" W × ${formatFraction(r.actualThickness)}" T</span>
+                </div>
+            `;
+
+            document.getElementById('resultsList').innerHTML = resultsHTML;
+
+            // Warnings
+            const warningDiv = document.getElementById('warning');
+            let warnings = [];
+
+            const boardLength = parseFloat(document.getElementById('boardLength').value);
+            if (boardLength < r.minBoardLength) {
+                warnings.push(`Your boards (${formatFraction(boardLength)}") are shorter than the minimum needed (${formatFraction(r.minBoardLength)}"). Get longer lumber.`);
+            }
+
+            const targetL = parseFloat(document.getElementById('targetLength').value);
+            const targetW = parseFloat(document.getElementById('targetWidth').value);
+
+            if (r.actualLength > targetL + 1) {
+                warnings.push(`Actual length (${formatFraction(r.actualLength)}") exceeds target by ${formatFraction(r.actualLength - targetL)}". Trim to size.`);
+            }
+            if (r.actualWidth > targetW + 1) {
+                warnings.push(`Actual width (${formatFraction(r.actualWidth)}") exceeds target by ${formatFraction(r.actualWidth - targetW)}". Trim to size.`);
+            }
+
+            if (warnings.length > 0) {
+                warningDiv.innerHTML = `<strong>Note:</strong><br>${warnings.join('<br>')}`;
+                warningDiv.classList.add('show');
+            } else {
+                warningDiv.classList.remove('show');
+            }
+
+            // Instructions
+            document.getElementById('cutList').innerHTML = `
+                <h3>Step-by-Step Instructions</h3>
+                <ol>
+                    ${r.instructions.map(i => `<li>${i}</li>`).join('')}
+                </ol>
+            `;
+
+            // Tips
+            document.getElementById('tipBox').innerHTML = `
+                <strong>Tips:</strong>
+                <ul style="margin-top: 8px; margin-left: 20px;">
+                    ${r.tips.map(t => `<li>${t}</li>`).join('')}
+                </ul>
+            `;
+
+            // Info box
+            document.getElementById('infoBox').innerHTML = `
+                <strong>The End-Grain Flip:</strong><br>
+                When you flip the strips 90°, the original board <em>thickness</em> (${formatFraction(r.segmentLength)}") becomes each segment's visible size in the final board.<br><br>
+                <strong>Key Dimensions:</strong><br>
+                • Strip rip width (${formatFraction(r.stripWidth)}") → Final board thickness<br>
+                • Board thickness (${formatFraction(r.segmentLength)}") → Segment size in final board<br>
+                ${r.blockSize ? `• Block size (${formatFraction(r.blockSize)}") → Individual square size` : ''}
+            `;
+
+            // Diagram
+            drawDiagram(r);
+        }
+
+        function drawDiagram(r) {
+            const boardT = parseFloat(document.getElementById('boardThickness').value);
+            const numBoards = r.boardsNeeded;
+            const numStrips = r.totalStrips;
+
+            let svg = '';
+
+            if (selectedPattern === 'basic') {
+                svg = `
+                <svg width="100%" height="280" viewBox="0 0 700 280" preserveAspectRatio="xMidYMid meet">
+                    <defs>
+                        <marker id="arr" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                            <polygon points="0 0, 10 3.5, 0 7" fill="#8b5a2b"/>
+                        </marker>
+                    </defs>
+
+                    <!-- Step 1: Raw boards -->
+                    <text x="70" y="20" text-anchor="middle" font-size="11" font-weight="bold" fill="#4a3728">1. Raw Boards</text>
+                    ${drawRawBoards(numBoards, 15, 35, 100, 70)}
+
+                    <path d="M 125 70 L 155 70" stroke="#8b5a2b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+                    <text x="140" y="60" text-anchor="middle" font-size="9" fill="#666">Rip</text>
+
+                    <!-- Step 2: Strips -->
+                    <text x="230" y="20" text-anchor="middle" font-size="11" font-weight="bold" fill="#4a3728">2. Strips</text>
+                    ${drawStrips(numStrips, 165, 35, 100, 70)}
+
+                    <path d="M 275 70 L 305 70" stroke="#8b5a2b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+                    <text x="290" y="60" text-anchor="middle" font-size="9" fill="#666">Flip 90°</text>
+
+                    <!-- Step 3: Flipped -->
+                    <text x="390" y="20" text-anchor="middle" font-size="11" font-weight="bold" fill="#4a3728">3. Flipped</text>
+                    ${drawFlippedStrips(numStrips, 315, 35, 120, 70)}
+
+                    <path d="M 445 70 L 475 70" stroke="#8b5a2b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+                    <text x="460" y="60" text-anchor="middle" font-size="9" fill="#666">Glue</text>
+
+                    <!-- Step 4: Done -->
+                    <text x="570" y="20" text-anchor="middle" font-size="11" font-weight="bold" fill="#4a3728">4. Done!</text>
+                    ${drawEndGrain(numStrips, 1, 495, 35, 120, 70)}
+
+                    <!-- Legend -->
+                    <rect x="50" y="140" width="600" height="50" fill="#faf7f2" stroke="#c9a87c" stroke-width="1" rx="5"/>
+                    <text x="350" y="165" text-anchor="middle" font-size="12" fill="#4a3728">
+                        Board thickness (${formatFraction(boardT)}") → Segment width in final board
+                    </text>
+                    <text x="350" y="182" text-anchor="middle" font-size="12" fill="#4a3728">
+                        Strip width (${formatFraction(r.stripWidth)}") → Final board thickness
+                    </text>
+                </svg>`;
+            } else if (selectedPattern === 'brick') {
+                svg = `
+                <svg width="100%" height="300" viewBox="0 0 750 300" preserveAspectRatio="xMidYMid meet">
+                    <defs>
+                        <marker id="arr" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                            <polygon points="0 0, 10 3.5, 0 7" fill="#8b5a2b"/>
+                        </marker>
+                    </defs>
+
+                    <!-- Step 1: Raw -->
+                    <text x="60" y="20" text-anchor="middle" font-size="10" font-weight="bold" fill="#4a3728">1. Raw</text>
+                    ${drawRawBoards(numBoards, 15, 35, 80, 60)}
+
+                    <path d="M 105 65 L 125 65" stroke="#8b5a2b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+                    <text x="115" y="55" text-anchor="middle" font-size="8" fill="#666">Rip</text>
+
+                    <!-- Step 2: Strips -->
+                    <text x="175" y="20" text-anchor="middle" font-size="10" font-weight="bold" fill="#4a3728">2. Strips</text>
+                    ${drawStrips(numStrips, 135, 35, 70, 60)}
+
+                    <path d="M 215 65 L 235 65" stroke="#8b5a2b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+                    <text x="225" y="55" text-anchor="middle" font-size="8" fill="#666">Flip</text>
+
+                    <!-- Step 3: Flipped -->
+                    <text x="295" y="20" text-anchor="middle" font-size="10" font-weight="bold" fill="#4a3728">3. Flipped</text>
+                    ${drawFlippedStrips(numStrips, 245, 35, 90, 60)}
+
+                    <path d="M 345 65 L 365 65" stroke="#8b5a2b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+                    <text x="355" y="55" text-anchor="middle" font-size="8" fill="#666">Stagger</text>
+
+                    <!-- Step 4: Staggered -->
+                    <text x="430" y="20" text-anchor="middle" font-size="10" font-weight="bold" fill="#4a3728">4. Staggered</text>
+                    ${drawBrickPattern(numStrips, 375, 35, 100, 60)}
+
+                    <path d="M 485 65 L 505 65" stroke="#8b5a2b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+                    <text x="495" y="55" text-anchor="middle" font-size="8" fill="#666">Glue</text>
+
+                    <!-- Step 5: Done -->
+                    <text x="580" y="20" text-anchor="middle" font-size="10" font-weight="bold" fill="#4a3728">5. Trimmed</text>
+                    ${drawBrickFinal(numStrips, 520, 35, 110, 60)}
+
+                    <!-- Legend -->
+                    <rect x="50" y="130" width="650" height="40" fill="#faf7f2" stroke="#c9a87c" stroke-width="1" rx="5"/>
+                    <text x="375" y="155" text-anchor="middle" font-size="11" fill="#4a3728">
+                        Stagger offset: ${formatFraction(r.staggerAmount)}" — Extra waste for trimming: ~${formatFraction(r.extraWaste)}"
+                    </text>
+                </svg>`;
+            } else {
+                // Block pattern
+                svg = `
+                <svg width="100%" height="320" viewBox="0 0 800 320" preserveAspectRatio="xMidYMid meet">
+                    <defs>
+                        <marker id="arr" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                            <polygon points="0 0, 10 3.5, 0 7" fill="#8b5a2b"/>
+                        </marker>
+                        <marker id="arrd" markerWidth="7" markerHeight="10" refX="3.5" refY="9" orient="auto">
+                            <polygon points="0 0, 3.5 10, 7 0" fill="#8b5a2b"/>
+                        </marker>
+                    </defs>
+
+                    <!-- Row 1 -->
+                    <text x="55" y="20" text-anchor="middle" font-size="10" font-weight="bold" fill="#4a3728">1. Raw</text>
+                    ${drawRawBoards(numBoards, 15, 32, 70, 50)}
+
+                    <path d="M 95 57 L 115 57" stroke="#8b5a2b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+                    <text x="105" y="47" text-anchor="middle" font-size="8" fill="#666">Rip</text>
+
+                    <text x="165" y="20" text-anchor="middle" font-size="10" font-weight="bold" fill="#4a3728">2. Strips</text>
+                    ${drawStrips(numStrips, 125, 32, 70, 50)}
+
+                    <path d="M 205 57 L 225 57" stroke="#8b5a2b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+                    <text x="215" y="47" text-anchor="middle" font-size="8" fill="#666">Flip</text>
+
+                    <text x="280" y="20" text-anchor="middle" font-size="10" font-weight="bold" fill="#4a3728">3. Flipped</text>
+                    ${drawFlippedStrips(numStrips, 235, 32, 80, 50)}
+
+                    <path d="M 325 57 L 345 57" stroke="#8b5a2b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+                    <text x="335" y="47" text-anchor="middle" font-size="8" fill="#666">Glue #1</text>
+
+                    <text x="410" y="20" text-anchor="middle" font-size="10" font-weight="bold" fill="#4a3728">4. Panel</text>
+                    ${drawEndGrain(numStrips, 1, 355, 32, 100, 50)}
+
+                    <!-- Arrow down -->
+                    <path d="M 405 95 L 405 115" stroke="#8b5a2b" stroke-width="2" fill="none" marker-end="url(#arrd)"/>
+                    <text x="425" y="108" text-anchor="start" font-size="8" fill="#666">Cross-cut</text>
+
+                    <!-- Row 2 -->
+                    <text x="410" y="135" text-anchor="middle" font-size="10" font-weight="bold" fill="#4a3728">5. Cross Strips</text>
+                    ${drawCrossStrips(r.crossCutStrips, r.blocksInLength, 355, 147, 100, 55)}
+
+                    <path d="M 345 175 L 325 175" stroke="#8b5a2b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+                    <text x="335" y="165" text-anchor="middle" font-size="8" fill="#666">Glue #2</text>
+
+                    <text x="250" y="135" text-anchor="middle" font-size="10" font-weight="bold" fill="#4a3728">6. Done!</text>
+                    ${drawBlockGrid(r.blocksInLength, r.blocksInWidth, 180, 147, 130, 55)}
+
+                    <!-- Legend -->
+                    <rect x="50" y="230" width="700" height="50" fill="#faf7f2" stroke="#c9a87c" stroke-width="1" rx="5"/>
+                    <text x="400" y="252" text-anchor="middle" font-size="11" fill="#4a3728">
+                        Block size: ${formatFraction(r.blockSize)}" × ${formatFraction(boardT)}" — Total blocks: ${r.totalBlocks} (${r.blocksInLength} × ${r.blocksInWidth})
+                    </text>
+                    <text x="400" y="270" text-anchor="middle" font-size="11" fill="#4a3728">
+                        2 glue-ups required — Double kerf loss from cutting twice
+                    </text>
+                </svg>`;
+            }
+
+            document.getElementById('diagram').innerHTML = svg;
+        }
+
+        // Drawing helper functions
+        function drawRawBoards(num, x, y, w, h) {
+            let svg = '';
+            const maxShow = Math.min(num, 3);
+            const bh = h / maxShow - 4;
+            for (let i = 0; i < maxShow; i++) {
+                const shade = i % 2 === 0 ? '#d4a574' : '#c9956c';
+                svg += `<rect x="${x}" y="${y + i * (bh + 4)}" width="${w}" height="${bh}" fill="${shade}" stroke="#8b5a2b" stroke-width="1.5" rx="2"/>`;
+            }
+            svg += `<text x="${x + w/2}" y="${y + h + 12}" text-anchor="middle" font-size="9" fill="#666">${num} board${num > 1 ? 's' : ''}</text>`;
+            return svg;
+        }
+
+        function drawStrips(num, x, y, w, h) {
+            let svg = '';
+            const maxShow = Math.min(num, 8);
+            const sw = w / maxShow - 2;
+            for (let i = 0; i < maxShow; i++) {
+                const shade = i % 2 === 0 ? '#d4a574' : '#c9956c';
+                svg += `<rect x="${x + i * (sw + 2)}" y="${y}" width="${sw}" height="${h}" fill="${shade}" stroke="#8b5a2b" stroke-width="1"/>`;
+            }
+            svg += `<text x="${x + w/2}" y="${y + h + 12}" text-anchor="middle" font-size="9" fill="#666">${num} strips</text>`;
+            return svg;
+        }
+
+        function drawFlippedStrips(num, x, y, w, h) {
+            let svg = '';
+            const maxShow = Math.min(num, 8);
+            const sw = w / maxShow - 2;
+            for (let i = 0; i < maxShow; i++) {
+                const shade = i % 2 === 0 ? '#d4a574' : '#c9956c';
+                svg += `<rect x="${x + i * (sw + 2)}" y="${y}" width="${sw}" height="${h}" fill="${shade}" stroke="#8b5a2b" stroke-width="1"/>`;
+                // End grain indicator
+                svg += `<line x1="${x + i * (sw + 2) + sw/2}" y1="${y + 3}" x2="${x + i * (sw + 2) + sw/2}" y2="${y + h - 3}" stroke="#8b5a2b" stroke-width="0.5" stroke-dasharray="2,2"/>`;
+            }
+            svg += `<text x="${x + w/2}" y="${y + h + 12}" text-anchor="middle" font-size="9" fill="#666">End grain up</text>`;
+            return svg;
+        }
+
+        function drawEndGrain(cols, rows, x, y, w, h) {
+            let svg = '';
+            const maxCols = Math.min(cols, 10);
+            const maxRows = Math.min(rows, 4);
+            const bw = w / maxCols;
+            const bh = h / maxRows;
+            for (let r = 0; r < maxRows; r++) {
+                for (let c = 0; c < maxCols; c++) {
+                    const shade = (r + c) % 2 === 0 ? '#d4a574' : '#c9956c';
+                    svg += `<rect x="${x + c * bw}" y="${y + r * bh}" width="${bw - 1}" height="${bh - 1}" fill="${shade}" stroke="#8b5a2b" stroke-width="1"/>`;
+                }
+            }
+            return svg;
+        }
+
+        function drawBrickPattern(num, x, y, w, h) {
+            let svg = '';
+            const maxShow = Math.min(num, 8);
+            const sw = w / maxShow - 2;
+            const offset = sw / 2;
+            for (let i = 0; i < maxShow; i++) {
+                const shade = i % 2 === 0 ? '#d4a574' : '#c9956c';
+                const xOff = i % 2 === 0 ? 0 : offset;
+                svg += `<rect x="${x + i * (sw + 2)}" y="${y + xOff}" width="${sw}" height="${h - offset}" fill="${shade}" stroke="#8b5a2b" stroke-width="1"/>`;
+            }
+            svg += `<text x="${x + w/2}" y="${y + h + 12}" text-anchor="middle" font-size="9" fill="#666">Offset pattern</text>`;
+            return svg;
+        }
+
+        function drawBrickFinal(num, x, y, w, h) {
+            let svg = '';
+            const maxShow = Math.min(num, 8);
+            const sw = w / maxShow;
+            for (let i = 0; i < maxShow; i++) {
+                const shade = i % 2 === 0 ? '#d4a574' : '#c9956c';
+                svg += `<rect x="${x + i * sw}" y="${y}" width="${sw - 1}" height="${h}" fill="${shade}" stroke="#8b5a2b" stroke-width="1"/>`;
+            }
+            // Trim lines
+            svg += `<line x1="${x}" y1="${y}" x2="${x}" y2="${y + h}" stroke="#ff0000" stroke-width="2" stroke-dasharray="3,2"/>`;
+            svg += `<line x1="${x + w}" y1="${y}" x2="${x + w}" y2="${y + h}" stroke="#ff0000" stroke-width="2" stroke-dasharray="3,2"/>`;
+            svg += `<text x="${x + w/2}" y="${y + h + 12}" text-anchor="middle" font-size="9" fill="#666">Trimmed edges</text>`;
+            return svg;
+        }
+
+        function drawCrossStrips(num, blocks, x, y, w, h) {
+            let svg = '';
+            const maxShow = Math.min(num, 6);
+            const sh = h / maxShow - 2;
+            const maxBlocks = Math.min(blocks, 8);
+            const bw = w / maxBlocks;
+
+            for (let s = 0; s < maxShow; s++) {
+                for (let b = 0; b < maxBlocks; b++) {
+                    const shade = (s + b) % 2 === 0 ? '#d4a574' : '#c9956c';
+                    svg += `<rect x="${x + b * bw}" y="${y + s * (sh + 2)}" width="${bw - 1}" height="${sh}" fill="${shade}" stroke="#8b5a2b" stroke-width="0.5"/>`;
+                }
+            }
+            svg += `<text x="${x + w/2}" y="${y + h + 12}" text-anchor="middle" font-size="9" fill="#666">${num} strips</text>`;
+            return svg;
+        }
+
+        function drawBlockGrid(cols, rows, x, y, w, h) {
+            let svg = '';
+            const maxCols = Math.min(cols, 10);
+            const maxRows = Math.min(rows, 6);
+            const bw = w / maxCols;
+            const bh = h / maxRows;
+
+            for (let r = 0; r < maxRows; r++) {
+                for (let c = 0; c < maxCols; c++) {
+                    const shade = (r + c) % 2 === 0 ? '#d4a574' : '#c9956c';
+                    svg += `<rect x="${x + c * bw}" y="${y + r * bh}" width="${bw - 1}" height="${bh - 1}" fill="${shade}" stroke="#8b5a2b" stroke-width="1"/>`;
+                }
+            }
+            svg += `<text x="${x + w/2}" y="${y + h + 12}" text-anchor="middle" font-size="9" fill="#666">${cols}×${rows} blocks</text>`;
+            return svg;
+        }
+
+        function formatFraction(decimal) {
+            if (Number.isInteger(decimal)) return decimal.toString();
+
+            const whole = Math.floor(decimal);
+            const frac = decimal - whole;
+
+            const fractions = [
+                [0.125, '1/8'], [0.25, '1/4'], [0.375, '3/8'],
+                [0.5, '1/2'], [0.625, '5/8'], [0.75, '3/4'], [0.875, '7/8'],
+                [0.0625, '1/16'], [0.1875, '3/16'], [0.3125, '5/16'],
+                [0.4375, '7/16'], [0.5625, '9/16'], [0.6875, '11/16'],
+                [0.8125, '13/16'], [0.9375, '15/16']
+            ];
+
+            for (const [val, str] of fractions) {
+                if (Math.abs(frac - val) < 0.01) {
+                    return whole > 0 ? `${whole}-${str}` : str;
+                }
+            }
+
+            return decimal.toFixed(2);
+        }
+
+        function toggleInfo() {
+            document.getElementById('infoBox').classList.toggle('show');
+        }
+
+        // Calculate on page load
+        window.onload = calculate;
+
+        // Recalculate on input change
+        document.querySelectorAll('input, select').forEach(el => {
+            el.addEventListener('change', calculate);
+            el.addEventListener('input', calculate);
+        });
+    </script>
+</body>
+</html>
