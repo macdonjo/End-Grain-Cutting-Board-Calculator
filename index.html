@@ -479,7 +479,7 @@
                 stripWidth: targetT,
                 instructions: [
                     `<strong>Rip Strips:</strong> From your ${formatFraction(boardW)}" × ${formatFraction(boardT)}" boards (at least ${formatFraction(minBoardLength)}" long), rip <strong>${totalStrips} strips</strong> at <strong>${formatFraction(stripWidth)}"</strong> wide.`,
-                    `<strong>Flip 90°:</strong> Rotate each strip so the end grain faces up.`,
+                    `<strong>Flip 90°:</strong> Rotate each strip so the end grain faces up. (${totalStrips} strips × ${formatFraction(boardT)}" = ${formatFraction(actualWidth)}" width)`,
                     `<strong>Glue-Up:</strong> Arrange all ${totalStrips} strips side by side and glue together.`,
                     `<strong>Flatten:</strong> Once dry, plane/sand both faces flat.`,
                     `<strong>Trim:</strong> Cut to final dimensions: ${formatFraction(targetL)}" × ${formatFraction(targetW)}".`,
@@ -527,7 +527,7 @@
             // Build instructions based on offset toggle
             let instructions = [
                 `<strong>Rip Strips:</strong> Rip <strong>${stripsForPanel} strips</strong> at <strong>${formatFraction(stripWidth)}"</strong> wide, at least <strong>${formatFraction(panelLengthNeeded)}"</strong> long.`,
-                `<strong>Flip 90°:</strong> Rotate each strip so the end grain faces up.`,
+                `<strong>Flip 90°:</strong> Rotate each strip so the end grain faces up. (${stripsForPanel} strips × ${formatFraction(boardT)}" = ${formatFraction(actualLength)}" length)`,
                 `<strong>Glue-Up #1:</strong> Glue all ${stripsForPanel} strips side by side to create an end-grain panel.`,
                 `<strong>Flatten:</strong> Plane/sand the panel flat on both faces.`,
                 `<strong>Cross-Cut:</strong> Cut the panel into <strong>${crossCutStrips} strips</strong> at <strong>${formatFraction(blockSize)}"</strong> wide.`
