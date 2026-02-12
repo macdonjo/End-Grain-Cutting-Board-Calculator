@@ -300,28 +300,30 @@
 
         <div class="card">
             <h2>Pattern Style</h2>
-            <div class="pattern-select">
+            <div class="pattern-select" style="grid-template-columns: repeat(2, 1fr);">
                 <div class="pattern-option selected" data-pattern="basic" onclick="selectPattern('basic')">
                     <div class="pattern-icon">|||</div>
                     <div class="pattern-name">Basic End-Grain</div>
                     <div class="pattern-desc">Strips aligned, 1 glue-up</div>
                 </div>
-                <div class="pattern-option" data-pattern="brick" onclick="selectPattern('brick')">
-                    <div class="pattern-icon">⌐¬⌐</div>
-                    <div class="pattern-name">Offset Pattern</div>
-                    <div class="pattern-desc">Staggered sections, 2 glue-ups</div>
-                </div>
                 <div class="pattern-option" data-pattern="block" onclick="selectPattern('block')">
                     <div class="pattern-icon">▦</div>
-                    <div class="pattern-name">True Block</div>
-                    <div class="pattern-desc">Grid of squares, 2 glue-ups</div>
+                    <div class="pattern-name">Block Pattern</div>
+                    <div class="pattern-desc">Grid of blocks, 2 glue-ups</div>
                 </div>
             </div>
             <div class="block-size-input" id="blockSizeInput">
                 <div class="input-group">
                     <label for="blockSize">Block Size</label>
                     <input type="number" id="blockSize" value="1.5" step="0.125" min="0.5">
-                    <small>Size of each square block (inches)</small>
+                    <small>Width of each block after cross-cut (inches)</small>
+                </div>
+                <div class="input-group" style="margin-top: 15px;">
+                    <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                        <input type="checkbox" id="offsetToggle" style="width: 18px; height: 18px;">
+                        <span>Offset / Brick Pattern</span>
+                    </label>
+                    <small>Cut one section in half and place halves on each end for staggered look</small>
                 </div>
             </div>
         </div>
@@ -425,15 +427,14 @@
             const kerf = parseFloat(document.getElementById('kerf').value);
             const wasteBuffer = parseFloat(document.getElementById('wasteBuffer').value);
             const blockSize = parseFloat(document.getElementById('blockSize').value);
+            const useOffset = document.getElementById('offsetToggle').checked;
 
             let results = {};
 
             if (selectedPattern === 'basic') {
                 results = calculateBasic(targetLength, targetWidth, targetThickness, boardWidth, boardThickness, kerf, wasteBuffer);
-            } else if (selectedPattern === 'brick') {
-                results = calculateBrick(targetLength, targetWidth, targetThickness, boardWidth, boardThickness, kerf, wasteBuffer);
             } else {
-                results = calculateBlock(targetLength, targetWidth, targetThickness, boardWidth, boardThickness, kerf, wasteBuffer, blockSize);
+                results = calculateBlock(targetLength, targetWidth, targetThickness, boardWidth, boardThickness, kerf, wasteBuffer, blockSize, useOffset);
             }
 
             displayResults(results);
@@ -491,78 +492,29 @@
             };
         }
 
-        function calculateBrick(targetL, targetW, targetT, boardW, boardT, kerf, buffer) {
-            const base = calculateBasic(targetL, targetW, targetT, boardW, boardT, kerf, buffer);
-
-            // Offset pattern: glue panel, cross-cut into sections, stagger, glue again
-            const staggerAmount = boardT / 2; // Typically offset by half a segment
-
-            // Panel needs extra width to account for stagger + trimming
-            const extraWidth = staggerAmount * 2; // Extra on each end after stagger
-
-            // Cross-cut section width (how wide each section is before staggering)
-            const sectionWidth = targetT; // Same as strip width / final thickness
-
-            // Number of sections to cross-cut
-            const numSections = Math.ceil((targetW + extraWidth) / sectionWidth);
-
-            // Min board length needs to accommodate the panel width (which becomes length after cross-cut)
-            const minBoardLength = (numSections * sectionWidth) + (numSections * kerf) + buffer;
-
-            return {
-                ...base,
-                pattern: 'Offset Pattern',
-                minBoardLength,
-                staggerAmount,
-                numSections,
-                sectionWidth,
-                glueUps: 2,
-                instructions: [
-                    `<strong>Rip Strips:</strong> From your ${formatFraction(boardW)}" × ${formatFraction(boardT)}" boards (at least ${formatFraction(minBoardLength)}" long), rip <strong>${base.totalStrips} strips</strong> at <strong>${formatFraction(base.stripWidth)}"</strong> wide.`,
-                    `<strong>Flip 90°:</strong> Rotate each strip so the end grain faces up.`,
-                    `<strong>Glue-Up #1:</strong> Glue all ${base.totalStrips} strips side by side to create an end-grain panel.`,
-                    `<strong>Flatten:</strong> Plane/sand the panel flat on both faces.`,
-                    `<strong>Cross-Cut:</strong> Cut the panel into <strong>${numSections} sections</strong> at <strong>${formatFraction(sectionWidth)}"</strong> wide.`,
-                    `<strong>Stagger:</strong> Offset every other section by <strong>${formatFraction(staggerAmount)}"</strong>.`,
-                    `<strong>Glue-Up #2:</strong> Glue the staggered sections together.`,
-                    `<strong>Trim & Finish:</strong> Cut to final dimensions and apply food-safe finish.`
-                ],
-                tips: [
-                    'Mark your offset lines on the workbench before glue-up #2.',
-                    'Use a spacer block to keep offsets consistent.',
-                    'Clamp a straight edge along one side to align the sections.'
-                ]
-            };
-        }
-
-        function calculateBlock(targetL, targetW, targetT, boardW, boardT, kerf, buffer, blockSize) {
-            // Block pattern: creates a grid of squares
-            // Process: Rip → Flip → Glue #1 → Cross-cut → Glue #2
+        function calculateBlock(targetL, targetW, targetT, boardW, boardT, kerf, buffer, blockSize, useOffset) {
+            // Block pattern: creates a grid of blocks
+            // Process: Rip → Flip → Glue #1 → Cross-cut → (optional offset) → Glue #2
 
             const stripWidth = targetT; // First rip width = final thickness
 
-            // First glue-up creates a panel
-            // Then we cross-cut that panel into strips
-            // Block size determines the cross-cut width
-
-            // Blocks in length direction
+            // Blocks in length direction (determined by board thickness)
             const blocksInLength = Math.ceil(targetL / boardT);
-            // Blocks in width direction
-            const blocksInWidth = Math.ceil(targetW / blockSize);
 
-            // First: strips needed for the initial panel
-            // Each strip contributes boardT to the panel width
-            // Panel needs to be at least targetL wide (before cross-cut)
-            const stripsForPanel = Math.ceil(targetL / boardT);
+            // Blocks in width direction (determined by block size / cross-cut width)
+            // If offset, we need one extra cross-cut strip (one gets cut in half for the ends)
+            const blocksInWidth = Math.ceil(targetW / blockSize) + (useOffset ? 1 : 0);
+
+            // Strips needed for the initial panel
+            const stripsForPanel = blocksInLength;
 
             // Panel length needs to accommodate the cross-cuts
-            // Each block is blockSize wide, plus kerf for each cut
             const panelLengthNeeded = (blocksInWidth * blockSize) + (blocksInWidth * kerf) + buffer;
 
-            // Strip width for ripping
+            // Strips per board
             const stripsPerBoard = Math.floor(boardW / (stripWidth + kerf));
 
-            // How many boards to get enough strips?
+            // Boards needed
             const boardsNeeded = Math.ceil(stripsForPanel / stripsPerBoard);
 
             // Cross-cut strips needed
@@ -570,42 +522,63 @@
 
             // Actual dimensions
             const actualLength = blocksInLength * boardT;
-            const actualWidth = blocksInWidth * blockSize;
+            const actualWidth = useOffset ? (blocksInWidth - 1) * blockSize + blockSize : blocksInWidth * blockSize;
+
+            // Build instructions based on offset toggle
+            let instructions = [
+                `<strong>Rip Strips:</strong> Rip <strong>${stripsForPanel} strips</strong> at <strong>${formatFraction(stripWidth)}"</strong> wide, at least <strong>${formatFraction(panelLengthNeeded)}"</strong> long.`,
+                `<strong>Flip 90°:</strong> Rotate each strip so the end grain faces up.`,
+                `<strong>Glue-Up #1:</strong> Glue all ${stripsForPanel} strips side by side to create an end-grain panel.`,
+                `<strong>Flatten:</strong> Plane/sand the panel flat on both faces.`,
+                `<strong>Cross-Cut:</strong> Cut the panel into <strong>${crossCutStrips} strips</strong> at <strong>${formatFraction(blockSize)}"</strong> wide.`
+            ];
+
+            if (useOffset) {
+                instructions.push(
+                    `<strong>Create Offset:</strong> Cut one strip in half. Place one half at each end to create the brick/offset pattern.`,
+                    `<strong>Glue-Up #2:</strong> Glue the offset strips together.`
+                );
+            } else {
+                instructions.push(
+                    `<strong>Glue-Up #2:</strong> Arrange the cross-cut strips and glue together.`
+                );
+            }
+
+            instructions.push(
+                `<strong>Final Flatten:</strong> Plane/sand both faces flat again.`,
+                `<strong>Trim & Finish:</strong> Cut to final size and apply food-safe finish.`
+            );
+
+            let tips = [
+                'The blocks will want to slide during glue-up #2 - use alignment pins or a jig.',
+                'Consider alternating wood species for a checkerboard effect.',
+                'Take light passes when flattening - end grain can tear out.'
+            ];
+
+            if (useOffset) {
+                tips.unshift('The half-strips on each end create the staggered brick look.');
+            }
 
             return {
-                pattern: 'True Block Grid',
+                pattern: useOffset ? 'Block Pattern (Offset)' : 'Block Pattern',
                 boardsNeeded,
                 stripsPerBoard,
                 totalStrips: stripsForPanel,
                 crossCutStrips,
                 blocksInLength,
-                blocksInWidth,
-                totalBlocks: blocksInLength * blocksInWidth,
+                blocksInWidth: useOffset ? blocksInWidth - 1 : blocksInWidth,
+                totalBlocks: blocksInLength * (useOffset ? blocksInWidth - 1 : blocksInWidth),
                 blockSize,
                 minBoardLength: panelLengthNeeded,
                 actualLength,
                 actualWidth,
                 actualThickness: targetT,
-                kerfLoss: totalKerfLoss,
                 glueUps: 2,
                 segmentLength: boardT,
                 stripWidth: targetT,
-                instructions: [
-                    `<strong>Rip Strips:</strong> Rip <strong>${stripsForPanel} strips</strong> at <strong>${formatFraction(stripWidth)}"</strong> wide, at least <strong>${formatFraction(panelLengthNeeded)}"</strong> long.`,
-                    `<strong>Flip 90°:</strong> Rotate each strip so the end grain faces up.`,
-                    `<strong>Glue-Up #1:</strong> Glue all ${stripsForPanel} strips side by side to create an end-grain panel.`,
-                    `<strong>Flatten:</strong> Plane/sand the panel flat on both faces.`,
-                    `<strong>Cross-Cut:</strong> Cut the panel into <strong>${crossCutStrips} strips</strong> at <strong>${formatFraction(blockSize)}"</strong> wide (perpendicular to first cuts).`,
-                    `<strong>Glue-Up #2:</strong> Arrange the cross-cut strips and glue together.`,
-                    `<strong>Final Flatten:</strong> Plane/sand both faces flat again.`,
-                    `<strong>Trim & Finish:</strong> Cut to final size and apply food-safe finish.`
-                ],
-                tips: [
-                    'The blocks will want to slide during glue-up #2 - use alignment pins or a jig.',
-                    'Consider alternating wood species for a checkerboard effect.',
-                    'Take light passes when flattening - end grain can tear out.',
-                    'You lose wood to the blade twice, so account for extra kerf waste.'
-                ]
+                useOffset,
+                instructions,
+                tips
             };
         }
 
@@ -760,70 +733,6 @@
                         Strip width (${formatFraction(r.stripWidth)}") → Final board thickness
                     </text>
                 </svg>`;
-            } else if (selectedPattern === 'brick') {
-                // Offset pattern - similar to block but with stagger step
-                svg = `
-                <svg width="100%" height="320" viewBox="0 0 800 320" preserveAspectRatio="xMidYMid meet">
-                    <defs>
-                        <marker id="arr" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
-                            <polygon points="0 0, 10 3.5, 0 7" fill="#8b5a2b"/>
-                        </marker>
-                        <marker id="arrd" markerWidth="7" markerHeight="10" refX="3.5" refY="9" orient="auto">
-                            <polygon points="0 0, 3.5 10, 7 0" fill="#8b5a2b"/>
-                        </marker>
-                    </defs>
-
-                    <!-- Row 1 -->
-                    <text x="55" y="20" text-anchor="middle" font-size="10" font-weight="bold" fill="#4a3728">1. Raw</text>
-                    ${drawRawBoards(numBoards, 15, 32, 70, 50)}
-
-                    <path d="M 95 57 L 115 57" stroke="#8b5a2b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
-                    <text x="105" y="47" text-anchor="middle" font-size="8" fill="#666">Rip</text>
-
-                    <text x="165" y="20" text-anchor="middle" font-size="10" font-weight="bold" fill="#4a3728">2. Strips</text>
-                    ${drawStrips(numStrips, 125, 32, 70, 50)}
-
-                    <path d="M 205 57 L 225 57" stroke="#8b5a2b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
-                    <text x="215" y="47" text-anchor="middle" font-size="8" fill="#666">Flip</text>
-
-                    <text x="280" y="20" text-anchor="middle" font-size="10" font-weight="bold" fill="#4a3728">3. Flipped</text>
-                    ${drawFlippedStrips(numStrips, 235, 32, 80, 50)}
-
-                    <path d="M 325 57 L 345 57" stroke="#8b5a2b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
-                    <text x="335" y="47" text-anchor="middle" font-size="8" fill="#666">Glue #1</text>
-
-                    <text x="410" y="20" text-anchor="middle" font-size="10" font-weight="bold" fill="#4a3728">4. Panel</text>
-                    ${drawEndGrain(numStrips, 1, 355, 32, 100, 50)}
-
-                    <!-- Arrow down -->
-                    <path d="M 405 95 L 405 115" stroke="#8b5a2b" stroke-width="2" fill="none" marker-end="url(#arrd)"/>
-                    <text x="425" y="108" text-anchor="start" font-size="8" fill="#666">Cross-cut</text>
-
-                    <!-- Row 2 -->
-                    <text x="410" y="135" text-anchor="middle" font-size="10" font-weight="bold" fill="#4a3728">5. Sections</text>
-                    ${drawCrossStrips(r.numSections || 6, numStrips, 355, 147, 100, 55)}
-
-                    <path d="M 345 175 L 325 175" stroke="#8b5a2b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
-                    <text x="335" y="165" text-anchor="middle" font-size="8" fill="#666">Stagger</text>
-
-                    <text x="250" y="135" text-anchor="middle" font-size="10" font-weight="bold" fill="#4a3728">6. Offset</text>
-                    ${drawBrickPattern(r.numSections || 6, 180, 147, 130, 55)}
-
-                    <path d="M 170 175 L 150 175" stroke="#8b5a2b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
-                    <text x="160" y="165" text-anchor="middle" font-size="8" fill="#666">Glue #2</text>
-
-                    <text x="80" y="135" text-anchor="middle" font-size="10" font-weight="bold" fill="#4a3728">7. Done!</text>
-                    ${drawEndGrain(numStrips, 1, 20, 147, 110, 55)}
-
-                    <!-- Legend -->
-                    <rect x="50" y="230" width="700" height="50" fill="#faf7f2" stroke="#c9a87c" stroke-width="1" rx="5"/>
-                    <text x="400" y="252" text-anchor="middle" font-size="11" fill="#4a3728">
-                        Stagger offset: ${formatFraction(r.staggerAmount)}" — 2 glue-ups required
-                    </text>
-                    <text x="400" y="270" text-anchor="middle" font-size="11" fill="#4a3728">
-                        Cross-cut into ${r.numSections || 6} sections at ${formatFraction(r.sectionWidth || boardT)}" wide
-                    </text>
-                </svg>`;
             } else {
                 // Block pattern
                 svg = `
@@ -868,10 +777,10 @@
                     ${drawCrossStrips(r.crossCutStrips, r.blocksInLength, 355, 147, 100, 55)}
 
                     <path d="M 345 175 L 325 175" stroke="#8b5a2b" stroke-width="2" fill="none" marker-end="url(#arr)"/>
-                    <text x="335" y="165" text-anchor="middle" font-size="8" fill="#666">Glue #2</text>
+                    <text x="335" y="165" text-anchor="middle" font-size="8" fill="#666">${r.useOffset ? 'Offset + Glue #2' : 'Glue #2'}</text>
 
                     <text x="250" y="135" text-anchor="middle" font-size="10" font-weight="bold" fill="#4a3728">6. Done!</text>
-                    ${drawBlockGrid(r.blocksInLength, r.blocksInWidth, 180, 147, 130, 55)}
+                    ${r.useOffset ? drawOffsetGrid(r.blocksInLength, r.blocksInWidth, 180, 147, 130, 55) : drawBlockGrid(r.blocksInLength, r.blocksInWidth, 180, 147, 130, 55)}
 
                     <!-- Legend -->
                     <rect x="50" y="230" width="700" height="50" fill="#faf7f2" stroke="#c9a87c" stroke-width="1" rx="5"/>
@@ -879,7 +788,7 @@
                         Block size: ${formatFraction(r.blockSize)}" × ${formatFraction(boardT)}" — Total blocks: ${r.totalBlocks} (${r.blocksInLength} × ${r.blocksInWidth})
                     </text>
                     <text x="400" y="270" text-anchor="middle" font-size="11" fill="#4a3728">
-                        2 glue-ups required — Double kerf loss from cutting twice
+                        2 glue-ups required${r.useOffset ? ' — Offset pattern enabled' : ''}
                     </text>
                 </svg>`;
             }
@@ -1001,6 +910,25 @@
                 }
             }
             svg += `<text x="${x + w/2}" y="${y + h + 12}" text-anchor="middle" font-size="9" fill="#666">${cols}×${rows} blocks</text>`;
+            return svg;
+        }
+
+        function drawOffsetGrid(cols, rows, x, y, w, h) {
+            let svg = '';
+            const maxCols = Math.min(cols, 10);
+            const maxRows = Math.min(rows, 6);
+            const bw = w / maxCols;
+            const bh = h / maxRows;
+            const offset = bw / 2; // Half block offset
+
+            for (let r = 0; r < maxRows; r++) {
+                const rowOffset = r % 2 === 1 ? offset : 0;
+                for (let c = 0; c < maxCols; c++) {
+                    const shade = (r + c) % 2 === 0 ? '#d4a574' : '#c9956c';
+                    svg += `<rect x="${x + c * bw + rowOffset}" y="${y + r * bh}" width="${bw - 1}" height="${bh - 1}" fill="${shade}" stroke="#8b5a2b" stroke-width="1"/>`;
+                }
+            }
+            svg += `<text x="${x + w/2}" y="${y + h + 12}" text-anchor="middle" font-size="9" fill="#666">${cols}×${rows} offset</text>`;
             return svg;
         }
 
